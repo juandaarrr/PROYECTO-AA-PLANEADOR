@@ -23,12 +23,12 @@ API = "https://script.google.com/macros/s/TEST/exec"
 CLAVE = "ok"
 
 
-def registro(fila, cod, planta, crit, vals, ts, serie=None, fotos=True):
+def registro(fila, cod, planta, crit, vals, ts, serie=None, fotos=True, eq=None):
     ev = [{"componente": c, "valor": v} for c, v in zip(["Estado de filtros", "Serpentín", "Polo a tierra"], vals[:3])]
     co = [{"componente": c, "valor": v} for c, v in zip(["Compresor", "Contactor"], vals[3:])]
     tot = sum(vals) * 17 // 5
     return dict(
-        fila=fila, ts=ts, registrado="04/12/2026 8:10", fecha="04/12/2026", hora="8:05", planta=planta,
+        equipoId=eq or f"EQ-{fila}", fila=fila, ts=ts, registrado="04/12/2026 8:10", fecha="04/12/2026", hora="8:05", planta=planta,
         contrato="C1", tecnico="Ana", refrigerante="R-410A", marca="LG", capacidad="24000 BTU", modelo="X1",
         codigo=cod, serie=serie or f"S{fila}", ubicacion=f"Taller {fila}", criticidad=crit, puntaje=tot,
         puntajeMax=85, pct=tot / 85, componentesBajos=sum(1 for v in vals if v <= 2), evaporadora=ev,
@@ -41,11 +41,19 @@ def registro(fila, cod, planta, crit, vals, ts, serie=None, fotos=True):
 
 
 REGISTROS = [
-    registro(2, "AA-01", "Incauca", "Alto", [5, 4, 5, 5, 4], 3, "S1"),
+    registro(2, "AA-01", "Incauca", "Alto", [5, 4, 5, 5, 4], 3, "S1", eq="EQ-1"),
     registro(3, "AA-02", "Incauca", "Medio", [3, 2, 2, 1, 2], 2),
     registro(4, "AA-03", "Providencia", "Bajo", [4, 4, 4, 3, 5], 1),
-    registro(5, "AA-01", "Incauca", "Alto", [3, 3, 3, 3, 3], 0, "S1", fotos=False),
+    registro(5, "AA-01", "Incauca", "Alto", [3, 3, 3, 3, 3], 0, "S1", fotos=False, eq="EQ-1"),
 ]
+# Equipo registrado que todavía no tiene evaluación
+_sin = registro(6, "AA-04", "Providencia", "Bajo", [3, 3, 3, 3, 3], 0, fotos=False)
+_sin.update(sinEval=True, pct=None, puntaje=None, evaporadora=[], condensadora=[], fecha="", ts=0)
+REGISTROS.append(_sin)
+# Historial de mejoras / cambios de accesorios (equipo EQ-1)
+OTROS = [dict(equipoId="EQ-1", tipo="Cambio de accesorios", ts=5, fecha="05/12/2026", hora="09:00", tecnico="Ana",
+              descripcion="Cambio de capacitor del ventilador", obs="",
+              fotos=[{"etiqueta": "actividad", "ids": ["C" * 31]}])]
 
 
 def main():
@@ -62,7 +70,7 @@ def main():
         elif q.get("accion", [""])[0] == "foto":
             cuerpo = {"ok": True, "mime": "image/png", "data": png}
         else:
-            cuerpo = {"ok": True, "actualizado": "2026-12-04T11:00:00Z", "registros": REGISTROS}
+            cuerpo = {"ok": True, "actualizado": "2026-12-04T11:00:00Z", "registros": REGISTROS, "otros": OTROS}
         route.fulfill(status=200, content_type="application/json",
                       headers={"access-control-allow-origin": "*"}, body=json.dumps(cuerpo))
 
@@ -93,12 +101,18 @@ def main():
         pg.click("#btnEntrar")
         pg.wait_for_timeout(600)
         assert pg.locator(".pl").count() == 2, "dos plantas en el resumen"
+        assert pg.locator("#tbody tr").count() == 4, "4 equipos: AA-01 agrupa sus 2 evaluaciones y AA-04 aparece sin evaluar"
         pg.screenshot(path=str(PANTALLAS / "2_resumen_tabla.png"), full_page=True)
 
         pg.click("#tbody tr >> nth=0")
         pg.wait_for_timeout(600)
         assert pg.locator("#modal:not([hidden])").count() == 1
         pg.screenshot(path=str(PANTALLAS / "3_detalle.png"))
+        pg.click("#btnCerrar")
+        pg.fill("#q", "AA-01")
+        pg.click("#tbody tr >> nth=0")
+        pg.wait_for_timeout(400)
+        assert "Cambio cap" in pg.inner_text("#modBody") or "Cambio de accesorios" in pg.inner_text("#modBody"), "historial de cambios"
         b.close()
 
     assert not errores, errores

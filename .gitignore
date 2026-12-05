@@ -9,3 +9,6 @@ Thumbs.db
 .env
 secretos.txt
 tools/screens/
+
+# Copia del dashboard con la URL real de la app (para publicar en Netlify)
+dashboard-publicar/

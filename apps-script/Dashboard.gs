@@ -1,35 +1,40 @@
 /**
  * SERVICIO DE DATOS DEL DASHBOARD - Hojas de vida de aires acondicionados (PS-F-65)
  *
- * Este archivo se agrega al MISMO proyecto de Apps Script donde está Codigo.gs
- * (Archivo > Nuevo > Script, nómbralo Dashboard).
+ * Este archivo va en el MISMO proyecto de Apps Script que App.gs e Index.html.
+ * Lee las pestañas Equipos y Eventos que llena la app web (ya no el Google Forms).
  *
  * PASOS:
- * 1. Rellena ID_HOJA y CLAVE aquí abajo.
- *    - ID_HOJA: en la URL de la hoja de respuestas, el texto entre /d/ y /edit.
- *    - CLAVE: la clave que pedirá el dashboard al entrar.
- * 2. Ejecuta la función  probarServicio  una vez (acepta los permisos nuevos: Drive y conexión externa).
- *    Revisa el registro: debe decir cuántos registros leyó.
- * 3. Implementar > Nueva implementación > tipo "Aplicación web":
+ * 1. Rellena CLAVE aquí abajo (la que pedirá el dashboard al entrar).
+ *    El ID de la hoja lo guarda iniciarSistema() (App.gs); ID_HOJA solo se usa si quieres
+ *    forzar una hoja concreta.
+ * 2. Ejecuta la función  probarServicio  una vez (acepta los permisos: Drive y conexión externa).
+ *    Revisa el registro: debe decir cuántos equipos leyó.
+ * 3. Implementar > Nueva implementación > tipo "Aplicación web" (implementación "Dashboard"):
  *      - Ejecutar como: Yo
  *      - Quién tiene acceso: Cualquier persona
- *    Copia la URL que termina en /exec y pégala en index.html (constante API_URL).
+ *    Copia la URL que termina en /exec y pégala en index.html del dashboard (constante API_URL).
+ *    (La app de los técnicos es OTRA implementación del mismo proyecto, con "Ejecutar como:
+ *    usuario que accede". Ver App.gs.)
  * 4. Cada vez que cambies este código: Implementar > Administrar implementaciones >
- *    editar (lápiz) > Versión: Nueva versión > Implementar. La URL no cambia.
+ *    editar (lápiz) > Versión: Nueva versión > Implementar, en AMBAS implementaciones.
  *
  * SEGURIDAD: sin la clave correcta el servicio no devuelve datos ni fotos.
  */
 
 var API = {
-  ID_HOJA: 'PEGA_AQUI_EL_ID_DE_LA_HOJA_DE_RESPUESTAS',
-  NOMBRE_PESTANA: '',                 // Opcional. Vacío = detecta la pestaña de respuestas
+  ID_HOJA: 'PEGA_AQUI_EL_ID_DE_LA_HOJA',   // Opcional: normalmente lo guarda iniciarSistema()
   CLAVE: 'CAMBIA_ESTA_CLAVE',
   PUNTAJE_MAXIMO: 85
 };
 
 // ===================== PUNTO DE ENTRADA WEB =====================
+// Un solo doGet para las dos implementaciones del proyecto:
+//   - Sin parámetros "clave" ni "accion"  -> la app web de hojas de vida (App.gs + Index.html).
+//   - Con clave                           -> API de datos del dashboard.
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  if (p.clave === undefined && p.accion === undefined) return paginaApp_();
   try {
     if (!p.clave || p.clave !== API.CLAVE) {
       Utilities.sleep(800);
@@ -38,8 +43,8 @@ function doGet(e) {
     if (p.accion === 'foto') {
       return json_(obtenerFoto_(String(p.id || ''), p.tam));
     }
-    var regs = leerRegistros_();
-    return json_({ ok: true, actualizado: new Date().toISOString(), registros: regs });
+    var d = leerDatos_();
+    return json_({ ok: true, actualizado: new Date().toISOString(), registros: d.registros, otros: d.otros });
   } catch (err) {
     return json_({ ok: false, error: 'servidor', detalle: String(err) });
   }
@@ -50,34 +55,42 @@ function json_(obj) {
       .setMimeType(ContentService.MimeType.JSON);
 }
 
-// ===================== LECTURA DE LA HOJA =====================
-function leerRegistros_() {
-  var ss = SpreadsheetApp.openById(API.ID_HOJA);
-  var hoja = API.NOMBRE_PESTANA ? ss.getSheetByName(API.NOMBRE_PESTANA) : encontrarHoja_(ss);
-  if (!hoja || hoja.getLastRow() < 2) return [];
-  var rango = hoja.getDataRange();
-  return procesar_(rango.getValues(), rango.getDisplayValues());
-}
-
-function encontrarHoja_(ss) {
-  var hojas = ss.getSheets();
-  for (var i = 0; i < hojas.length; i++) {
-    if (hojas[i].getLastColumn() === 0) continue;
-    var a1 = String(hojas[i].getRange(1, 1).getValue());
-    if (a1 === 'Marca temporal' || a1 === 'Timestamp') return hojas[i];
-  }
-  return hojas[0];
+// ===================== LECTURA DE LAS HOJAS =====================
+function leerDatos_() {
+  var ss = abrir_();
+  var hEq = ss.getSheetByName('Equipos');
+  var hEv = ss.getSheetByName('Eventos');
+  if (!hEq || hEq.getLastRow() < 2) return { registros: [], otros: [] };
+  var rEq = hEq.getDataRange().getDisplayValues();
+  if (!hEv || hEv.getLastRow() < 1) return procesar_([[]], [[]], rEq);
+  var rango = hEv.getDataRange();
+  return procesar_(rango.getValues(), rango.getDisplayValues(), rEq);
 }
 
 /**
- * Convierte las filas de la hoja en registros listos para el dashboard.
- * valores: getValues()  |  textos: getDisplayValues() (fechas/horas tal como se ven)
+ * Convierte las filas de las hojas en registros listos para el dashboard.
+ *   valores / textos : Eventos (getValues / getDisplayValues; fechas y horas tal como se ven)
+ *   textosEq         : Equipos (getDisplayValues)
+ * Devuelve:
+ *   registros : una entrada por cada EVALUACIÓN (con los datos actuales de la ficha del equipo) y,
+ *               para equipos sin evaluaciones, una entrada vacía (sinEval: true) para que aparezcan.
+ *   otros     : mejoras/modificaciones y cambios de accesorios (historial del equipo).
+ * Los equipos dados de baja no se incluyen.
  */
-function procesar_(valores, textos) {
-  var enc = textos[0].map(function (h) { return String(h).trim(); });
+function procesar_(valores, textos, textosEq) {
+  var encEq = textosEq[0].map(function (h) { return String(h).trim(); });
+  var fichas = {}, orden = [];
+  for (var q = 1; q < textosEq.length; q++) {
+    var o = {};
+    for (var c = 0; c < encEq.length; c++) o[encEq[c]] = String(textosEq[q][c]).trim();
+    if (!o['ID equipo'] || /^baja$/i.test(o['Estado'])) continue;
+    fichas[o['ID equipo']] = o;
+    orden.push(o['ID equipo']);
+  }
+
+  var enc = (textos[0] || []).map(function (h) { return String(h).trim(); });
   var idx = {};
   enc.forEach(function (h, i) { if (!(h in idx)) idx[h] = i; });
-
   function t(fila, nombre) {
     var i = idx[nombre];
     return i === undefined ? '' : String(fila[i]).trim();
@@ -87,10 +100,30 @@ function procesar_(valores, textos) {
   var columnasFoto = [];
   enc.forEach(function (h, i) { if (h.indexOf('Foto de') === 0) columnasFoto.push({ nombre: h, i: i }); });
 
-  var salida = [];
+  var registros = [], otros = [], conEval = {};
   for (var r = 1; r < textos.length; r++) {
     var fila = textos[r];
     if (fila.join('') === '') continue;
+    var idEq = t(fila, 'ID equipo');
+    var f = fichas[idEq];
+    if (!f) continue;   // evento de un equipo dado de baja o desconocido
+
+    var fotos = columnasFoto.map(function (c) {
+      var ids = String(fila[c.i]).match(/[-\w]{25,}/g) || [];
+      return { etiqueta: c.nombre.replace(/^Foto de (la |los |el )?/, ''), ids: ids };
+    }).filter(function (x) { return x.ids.length > 0; });
+
+    var ts = valores[r][0] instanceof Date ? valores[r][0].getTime() : 0;
+    var tipo = t(fila, 'Tipo de registro');
+
+    if (tipo !== 'Evaluación') {
+      otros.push({
+        equipoId: idEq, tipo: tipo, ts: ts, fecha: t(fila, 'Fecha'), hora: t(fila, 'Hora'),
+        tecnico: t(fila, 'Técnico'), descripcion: t(fila, 'Descripción del trabajo'),
+        obs: t(fila, 'Observaciones generales de la actividad'), fotos: fotos
+      });
+      continue;
+    }
 
     var evap = [], cond = [], total = 0, n = 0, bajos = 0;
     enc.forEach(function (h, i) {
@@ -106,58 +139,68 @@ function procesar_(valores, textos) {
       }
     });
 
-    var fotos = columnasFoto.map(function (c) {
-      var ids = String(fila[c.i]).match(/[-\w]{25,}/g) || [];
-      return { etiqueta: c.nombre.replace(/^Foto de (la |los |el )?/, ''), ids: ids };
-    }).filter(function (f) { return f.ids.length > 0; });
-
-    var ts = valores[r][0] instanceof Date ? valores[r][0].getTime() : 0;
-
-    salida.push({
-      fila: r + 1,
-      ts: ts,
-      registrado: textos[r][0],
-      fecha: t(fila, 'Fecha'),
-      hora: t(fila, 'Hora'),
-      planta: t(fila, 'Planta'),
-      contrato: t(fila, 'Contrato'),
-      tecnico: t(fila, 'Técnico'),
-      refrigerante: t(fila, 'Refrigerante'),
-      marca: t(fila, 'Marca'),
-      capacidad: t(fila, 'Capacidad'),
-      modelo: t(fila, 'Modelo'),
-      codigo: t(fila, 'Código'),
-      serie: t(fila, 'Serie'),
-      ubicacion: t(fila, 'Ubicación'),
-      criticidad: t(fila, 'Criticidad del equipo'),
-      puntaje: n > 0 ? total : null,
-      puntajeMax: API.PUNTAJE_MAXIMO,
-      pct: n > 0 ? total / API.PUNTAJE_MAXIMO : null,
-      componentesBajos: bajos,
-      evaporadora: evap,
-      condensadora: cond,
-      evapCorrienteMedida: t(fila, 'Evaporadora - Corriente medida (A)'),
-      evapCorrientePlaca: t(fila, 'Evaporadora - Corriente de placa (A)'),
-      condCorrienteMedida: t(fila, 'Condensadora - Corriente / amperaje medido del compresor (A)'),
-      condCorrientePlaca: t(fila, 'Condensadora - Corriente / amperaje de placa del compresor (A)'),
-      obsEvaporadora: t(fila, 'Evaporadora - Observaciones'),
-      obsCondensadora: t(fila, 'Condensadora - Observaciones'),
-      obsGenerales: t(fila, 'Observaciones generales de la actividad'),
-      operador: t(fila, 'Firma operador SERVIMANT - Nombre completo'),
-      cliente: t(fila, 'Firma cliente - Nombre completo'),
-      fotos: fotos
-    });
+    conEval[idEq] = true;
+    var reg = base_(f, idEq);
+    reg.fila = r + 1;
+    reg.ts = ts;
+    reg.registrado = textos[r][0];
+    reg.fecha = t(fila, 'Fecha');
+    reg.hora = t(fila, 'Hora');
+    reg.tecnico = t(fila, 'Técnico');
+    reg.contrato = t(fila, 'Contrato') || f['Contrato'];
+    reg.tipo = tipo;
+    reg.puntaje = n > 0 ? total : null;
+    reg.pct = n > 0 ? total / API.PUNTAJE_MAXIMO : null;
+    reg.componentesBajos = bajos;
+    reg.evaporadora = evap;
+    reg.condensadora = cond;
+    reg.evapCorrienteMedida = t(fila, 'Evaporadora - Corriente medida (A)');
+    reg.evapCorrientePlaca = t(fila, 'Evaporadora - Corriente de placa (A)');
+    reg.condCorrienteMedida = t(fila, 'Condensadora - Corriente / amperaje medido del compresor (A)');
+    reg.condCorrientePlaca = t(fila, 'Condensadora - Corriente / amperaje de placa del compresor (A)');
+    reg.obsEvaporadora = t(fila, 'Evaporadora - Observaciones');
+    reg.obsCondensadora = t(fila, 'Condensadora - Observaciones');
+    reg.obsGenerales = t(fila, 'Observaciones generales de la actividad');
+    reg.operador = t(fila, 'Firma operador SERVIMANT - Nombre completo');
+    reg.fotos = fotos;
+    registros.push(reg);
   }
-  return salida;
+
+  // Equipos todavía sin evaluación: se listan igual, con calificación vacía.
+  orden.forEach(function (id, k) {
+    if (conEval[id]) return;
+    var reg = base_(fichas[id], id);
+    reg.fila = -(k + 1);
+    reg.sinEval = true;
+    registros.push(reg);
+  });
+  return { registros: registros, otros: otros };
+}
+
+// Datos de la ficha del equipo + valores vacíos de una evaluación.
+function base_(f, idEq) {
+  // 'planta' = zona (así la agrupa el dashboard); 'sede' = planta específica de la zona.
+  var zona = f['Zona'] !== undefined ? f['Zona'] : f['Planta'];
+  return {
+    equipoId: idEq, fila: 0, ts: 0, registrado: '', fecha: '', hora: '', tecnico: '', tipo: '',
+    planta: zona, sede: f['Zona'] !== undefined ? f['Planta'] : '', contrato: f['Contrato'], refrigerante: f['Refrigerante'], marca: f['Marca'],
+    capacidad: f['Capacidad'], modelo: f['Modelo'], codigo: f['Código'], serie: f['Serie'],
+    ubicacion: f['Ubicación'], criticidad: f['Criticidad del equipo'],
+    puntaje: null, puntajeMax: API.PUNTAJE_MAXIMO, pct: null, componentesBajos: 0,
+    evaporadora: [], condensadora: [],
+    evapCorrienteMedida: '', evapCorrientePlaca: '', condCorrienteMedida: '', condCorrientePlaca: '',
+    obsEvaporadora: '', obsCondensadora: '', obsGenerales: '', operador: '', fotos: []
+  };
 }
 
 // ===================== FOTOS =====================
 function obtenerFoto_(id, tam) {
   if (!/^[-\w]{25,}$/.test(id)) return { ok: false, error: 'foto' };
 
-  // Solo se entregan archivos que realmente estén en la hoja de respuestas
+  // Solo se entregan archivos que realmente estén registrados en las hojas
   var permitidos = {};
-  leerRegistros_().forEach(function (reg) {
+  var d = leerDatos_();
+  d.registros.concat(d.otros).forEach(function (reg) {
     reg.fotos.forEach(function (f) { f.ids.forEach(function (x) { permitidos[x] = true; }); });
   });
   if (!permitidos[id]) return { ok: false, error: 'foto' };
@@ -195,8 +238,9 @@ function miniaturaDrive_(id, px) {
 
 // ===================== PRUEBA MANUAL =====================
 function probarServicio() {
-  var regs = leerRegistros_();
-  Logger.log('Registros leídos: ' + regs.length);
+  var d = leerDatos_();
+  var regs = d.registros;
+  Logger.log('Equipos/evaluaciones leídos: ' + regs.length + ' | otros eventos: ' + d.otros.length);
   if (regs.length) {
     var u = regs[regs.length - 1];
     Logger.log('Último: ' + u.planta + ' | ' + u.codigo + ' | calificación ' +

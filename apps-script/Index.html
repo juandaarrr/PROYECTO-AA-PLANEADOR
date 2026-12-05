@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>Hojas de vida de aires acondicionados - SERVIMANT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--az:#0183D4;--vd:#6AB50D;--mar:#142338;--gr:#E7E7E7;--tx:#263445;--rj:#C0392B;--am:#D68910;--ok:#2E7D32}
+*{box-sizing:border-box}
+body{margin:0;background:#F4F5F7;color:var(--tx);font:15px/1.45 Inter,system-ui,sans-serif}
+header{background:var(--mar);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header h1{font:600 18px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.5px;margin:0;flex:1}
+header small{opacity:.8;font-size:12px}
+header .bar{width:6px;align-self:stretch;background:var(--vd);border-radius:3px}
+main{max-width:860px;margin:0 auto;padding:14px 14px 90px}
+h2{font:600 17px Montserrat,sans-serif;margin:18px 0 8px}
+.card{background:#fff;border:1px solid var(--gr);border-radius:10px;padding:14px;margin-bottom:12px}
+.btn{font:600 14px Montserrat,sans-serif;border-radius:8px;border:1px solid var(--az);background:#fff;color:var(--az);padding:10px 14px;cursor:pointer}
+.btn.p{background:var(--vd);border-color:var(--vd);color:#fff}
+.btn.s{border-color:#B8C0CC;color:var(--tx)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.blk{display:block;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1;min-width:140px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid #B8C0CC;border-radius:8px;background:#fff;color:var(--tx)}
+textarea{min-height:78px;resize:vertical}
+label{display:block;font:600 13px Montserrat,sans-serif;margin:10px 0 4px}
+label .o{font-weight:400;color:#6b7785}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px}
+.eq{cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.eq b{font:600 15px Montserrat,sans-serif}
+.eq .m{font-size:13px;color:#5a6776}
+.chip{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--gr)}
+.chip.ok{background:#E3F1E4;color:var(--ok)}.chip.mid{background:#FBEBCF;color:#8a5a00}.chip.bad{background:#F7DAD6;color:var(--rj)}
+.pct{font:600 16px Montserrat,sans-serif;min-width:58px;text-align:right}
+.pct.ok{color:var(--ok)}.pct.mid{color:var(--am)}.pct.bad{color:var(--rj)}.pct.na{color:#9aa4b0}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+.kv small{display:block;color:#6b7785;font-size:12px}
+.msg{padding:10px 12px;border-radius:8px;margin:10px 0;font-size:14px}
+.msg.err{background:#F7DAD6;color:#7a1f15}.msg.ok{background:#E3F1E4;color:#1d5a21}
+.hist{border-left:3px solid var(--az);padding:4px 0 4px 12px;margin:10px 0}
+.hist .t{font-weight:600}
+.hist .m{font-size:13px;color:#5a6776}
+.comp{border-top:1px solid var(--gr);padding:10px 0}
+.comp:first-of-type{border-top:0}
+.comp .n{font-weight:600}
+.comp .c{font-size:12.5px;color:#5a6776;margin-bottom:6px}
+.esc{display:flex;gap:6px}
+.esc input{position:absolute;opacity:0;width:0;height:0}
+.esc label{flex:1;margin:0;text-align:center;padding:9px 0;border:1px solid #B8C0CC;border-radius:8px;cursor:pointer;font:600 15px Montserrat,sans-serif;background:#fff}
+.esc input:checked+label{background:var(--az);border-color:var(--az);color:#fff}
+.esc input:focus-visible+label{outline:3px solid #9fd0f2}
+.esc .l5 input:checked+label,.esc label.l5{}
+.slot{border:1px dashed #9aa4b0;border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+.slot img{display:block;max-width:100%;max-height:200px;border-radius:8px;margin-top:8px}
+.slot .ok{color:var(--ok);font-size:13px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs div{position:relative}
+.thumbs img{height:84px;border-radius:8px;display:block}
+.thumbs button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#000a;color:#fff;cursor:pointer}
+.pie{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--gr);padding:10px 14px;display:flex;gap:8px;justify-content:center;z-index:4}
+.pie .btn{flex:1;max-width:320px}
+.tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.cargando{text-align:center;padding:40px 0;color:#6b7785}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="bar"></div><h1>Hojas de vida · Aires acondicionados</h1><small id="quien"></small></header>
+<main id="app"><div class="cargando">Cargando…</div></main>
+<div class="pie" id="pie" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+// Todas las llamadas llevan la clave como primer argumento (el servidor la verifica en cada una)
+const srv = (fn, ...a) => new Promise((ok, ko) => google.script.run
+  .withSuccessHandler(ok).withFailureHandler(e => ko(new Error((e && e.message) || String(e)))) [fn](ST.clave, ...a));
+
+const ST = { clave: '', usuario: null, cfg: null, equipos: [], eq: null, filtro: { q: '', zona: '' }, ev: null };
+
+function pct(v) {                       // "45.9%" o número 0..1 -> {txt, cls}
+  if (v === '' || v == null) return { txt: '—', cls: 'na' };
+  const n = typeof v === 'number' ? v * 100 : parseFloat(String(v).replace(',', '.'));
+  if (isNaN(n)) return { txt: '—', cls: 'na' };
+  return { txt: (Math.round(n * 10) / 10) + '%', cls: n >= 80 ? 'ok' : n >= 60 ? 'mid' : 'bad' };
+}
+const claseCrit = c => ({ alto: 'bad', medio: 'mid', bajo: 'ok' }[norm(c)] || '');
+function pie(html) { const p = $('#pie'); p.innerHTML = html || ''; p.hidden = !html; }
+function aviso(t, cls) { return t ? `<div class="msg ${cls || 'err'}" role="alert">${esc(t)}</div>` : ''; }
+function hoy() { const d = new Date(), z = n => ('0' + n).slice(-2); return { f: d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()), h: z(d.getHours()) + ':' + z(d.getMinutes()) }; }
+
+/* ============ ACCESO Y ARRANQUE ============ */
+function vistaAcceso(msg) {
+  pie('');
+  $('#quien').textContent = '';
+  $('#app').innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h2 style="margin-top:0">Ingreso</h2>
+    ${aviso(msg)}
+    <form id="fAcc">
+      <label for="aNombre">Tu nombre completo</label><input id="aNombre" autocomplete="name" value="${esc(sessionStorage.getItem('n') || '')}" required>
+      <label for="aClave">Clave de acceso</label>
+      <div class="row" style="flex-wrap:nowrap"><input id="aClave" type="password" autocomplete="current-password" required>
+        <button type="button" class="btn s" id="bVer" aria-pressed="false" aria-label="Mostrar la clave" style="white-space:nowrap">Mostrar</button></div>
+      <button class="btn p blk" id="bAcc" style="margin-top:16px">Entrar</button>
+    </form></div>`;
+  $('#bVer').onclick = () => {
+    const i = $('#aClave'), ver = i.type === 'password';
+    i.type = ver ? 'text' : 'password';
+    $('#bVer').textContent = ver ? 'Ocultar' : 'Mostrar';
+    $('#bVer').setAttribute('aria-pressed', ver ? 'true' : 'false');
+    $('#bVer').setAttribute('aria-label', ver ? 'Ocultar la clave' : 'Mostrar la clave');
+    i.focus();
+  };
+  $('#fAcc').onsubmit = async e => {
+    e.preventDefault();
+    const nombre = $('#aNombre').value.trim();
+    if (!nombre) return;
+    const b = $('#bAcc'); b.disabled = true; b.textContent = 'Verificando…';
+    await iniciar($('#aClave').value, nombre);
+  };
+}
+
+async function iniciar(clave, nombre) {
+  ST.clave = clave;
+  try {
+    const d = await srv('appInit');
+    ST.usuario = { nombre }; ST.cfg = d.config; ST.equipos = d.equipos;
+    sessionStorage.setItem('k', clave); sessionStorage.setItem('n', nombre);
+    $('#quien').textContent = nombre;
+    vistaLista();
+  } catch (e) {
+    sessionStorage.removeItem('k');
+    vistaAcceso(e.message);
+  }
+}
+
+/* ============ LISTA DE EQUIPOS ============ */
+function vistaLista(msg) {
+  ST.eq = null;
+  const zonas = [...new Set(ST.equipos.map(e => e.zona))].sort();
+  $('#app').innerHTML = `
+    ${aviso(msg, 'ok')}
+    <div class="row"><div class="grow"><input id="q" type="search" placeholder="Buscar por código, marca, modelo, ubicación…" value="${esc(ST.filtro.q)}"></div>
+    <div><select id="fp"><option value="">Todas las zonas</option>${zonas.map(p => `<option${p === ST.filtro.zona ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></div></div>
+    <div id="lista" style="margin-top:12px"></div>`;
+  pie('<button class="btn p" id="bNuevo">+ Nuevo equipo</button>');
+  $('#bNuevo').onclick = () => vistaFicha(null);
+  $('#q').oninput = e => { ST.filtro.q = e.target.value; pintarLista(); };
+  $('#fp').onchange = e => { ST.filtro.zona = e.target.value; pintarLista(); };
+  pintarLista();
+}
+
+function pintarLista() {
+  const q = norm(ST.filtro.q);
+  const l = ST.equipos.filter(e => (!ST.filtro.zona || e.zona === ST.filtro.zona) &&
+    (!q || norm([e.id, e.codigo, e.marca, e.modelo, e.ubicacion, e.zona, e.planta, e.serie].join(' ')).includes(q)))
+    .sort((a, b) => (a.zona + a.codigo).localeCompare(b.zona + b.codigo, 'es', { numeric: true }));
+  $('#lista').innerHTML = l.length ? l.map(e => {
+    const p = pct(e.ultPct);
+    return `<div class="card eq" data-id="${esc(e.id)}" tabindex="0" role="button">
+      <div><b>${esc(e.id)}</b> <span class="chip ${claseCrit(e.criticidad)}">${esc(e.criticidad)}</span>${e.estado === 'Baja' ? ' <span class="chip">Baja</span>' : ''}
+        <div class="m">${esc(e.zona)}${e.planta ? ' · ' + esc(e.planta) : ''} · ${esc([e.marca, e.modelo, e.capacidad].filter(Boolean).join(' · '))}</div>
+        <div class="m">${esc(e.ubicacion)}${e.ultFecha ? ' · Última evaluación: ' + esc(e.ultFecha) : ' · Sin evaluaciones'}</div></div>
+      <div class="pct ${p.cls}">${p.txt}</div></div>`;
+  }).join('') : `<div class="card cargando">${ST.equipos.length ? 'No hay equipos con esa búsqueda.' : 'Aún no hay equipos. Crea el primero con “+ Nuevo equipo”.'}</div>`;
+  document.querySelectorAll('.eq').forEach(el => {
+    const ir = () => vistaEquipo(el.dataset.id);
+    el.onclick = ir; el.onkeydown = e => { if (e.key === 'Enter') ir(); };
+  });
+}
+
+/* ============ FICHA DEL EQUIPO ============ */
+async function vistaEquipo(id, msg) {
+  ST.eq = ST.equipos.find(e => e.id === id);
+  if (!ST.eq) return vistaLista();
+  const e = ST.eq;
+  const baja = e.estado === 'Baja';
+  $('#app').innerHTML = `
+    <button class="btn s" id="bVolver">← Equipos</button>
+    ${aviso(msg, 'ok')}
+    <div class="card" style="margin-top:12px">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(e.id)}</h2>
+        <button class="btn" id="bEditar">Editar ficha</button></div>
+      <div class="kv" style="margin-top:10px">
+        ${[['Zona', e.zona], ['Planta', e.planta], ['Código interno', e.codigo], ['Marca', e.marca], ['Modelo', e.modelo], ['Capacidad', e.capacidad], ['Serie', e.serie], ['Refrigerante', e.refrigerante],
+           ['Ubicación', e.ubicacion], ['Criticidad', e.criticidad], ['Tipo de contrato', e.contrato], ['Estado', e.estado]]
+          .map(([k, v]) => `<div><small>${k}</small>${esc(v) || '—'}</div>`).join('')}
+      </div>
+    </div>
+    ${baja ? aviso('Este equipo está dado de baja: no admite nuevos registros.') : `
+    <h2>Nuevo registro</h2>
+    <div class="tipos">
+      <button class="btn p" data-t="Evaluación">Evaluación (PS-F-65)</button>
+      <button class="btn" data-t="Mejora o modificación">Mejora o modificación</button>
+      <button class="btn" data-t="Cambio de accesorios">Cambio de accesorios</button>
+    </div>`}
+    <h2>Historial</h2><div id="hist"><div class="cargando">Cargando historial…</div></div>`;
+  pie('');
+  $('#bVolver').onclick = () => vistaLista();
+  $('#bEditar').onclick = () => vistaFicha(e);
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => vistaEvento(b.dataset.t));
+  try {
+    const h = await srv('historialEquipo', id);
+    if (!ST.eq || ST.eq.id !== id) return;
+    $('#hist').innerHTML = h.length ? h.map(x => {
+      const p = pct(x.pct);
+      return `<div class="hist"><div class="t">${esc(x.tipo)} · ${esc(x.fecha)} ${esc(x.hora)}
+        ${x.tipo === 'Evaluación' ? `<span class="pct ${p.cls}" style="margin-left:8px">${p.txt}</span> <span class="m">(${esc(x.puntaje)} pts)</span>` : ''}</div>
+        <div class="m">Técnico: ${esc(x.tecnico)}${x.fotos ? ' · ' + x.fotos + ' foto(s)' : ''}</div>
+        ${x.descripcion ? `<div>${esc(x.descripcion)}</div>` : ''}${x.obs ? `<div class="m">${esc(x.obs)}</div>` : ''}</div>`;
+    }).join('') : '<div class="m">Este equipo aún no tiene registros.</div>';
+  } catch (er) { $('#hist').innerHTML = aviso(er.message); }
+}
+
+/* ============ CREAR / EDITAR FICHA ============ */
+function vistaFicha(e, msg) {
+  const nuevo = !e;
+  e = e || {};
+  const listas = ST.cfg.listas || [];
+  const grupos = ST.cfg.plantas || [];
+  const todos = [...new Set(listas.flatMap(l => l.contratos))];
+  const campo = (id, lab, val, extra) => `<div><label for="${id}">${lab}${extra && extra.o ? ' <span class="o">(opcional)</span>' : ''}</label>
+    <input id="${id}" value="${esc(val)}" ${extra && extra.list ? 'list="' + extra.list + '"' : ''} ${extra && extra.ph ? 'placeholder="' + esc(extra.ph) + '"' : ''} ${extra && extra.ro ? 'readonly' : ''} autocomplete="off"></div>`;
+  $('#app').innerHTML = `
+    <button class="btn s" id="bVolver">← Cancelar</button>
+    <div class="card" style="margin-top:12px"><h2 style="margin-top:0">${nuevo ? 'Nuevo equipo' : 'Editar ficha · ' + esc(e.id)}</h2>
+      <div id="aviso">${aviso(msg)}</div>
+      <div id="idVista" class="msg ok" style="font-weight:600"></div>
+      ${nuevo ? '' : '<div class="m">Zona, contrato y código forman el ID y no se pueden cambiar. Si hay un error, crea el equipo correcto y da de baja este.</div>'}
+      <div class="grid">
+        <div><label for="fZona">Zona</label><select id="fZona"${nuevo ? '' : ' disabled'}><option value="">Seleccione…</option>
+          ${listas.map(l => `<option${l.zona === e.zona ? ' selected' : ''}>${esc(l.zona)}</option>`).join('')}</select></div>
+        <div><label for="fPlanta">Planta</label><select id="fPlanta"></select></div>
+        <div><label for="fContrato">Tipo de contrato</label><select id="fContrato"${nuevo ? '' : ' disabled'}></select></div>
+        ${campo('fCodigo', 'Código interno del equipo', e.codigo, { ph: 'Ej: 001', ro: !nuevo })}${campo('fMarca', 'Marca', e.marca)}
+        ${campo('fModelo', 'Modelo', e.modelo)}${campo('fCapacidad', 'Capacidad', e.capacidad, { ph: 'Ej: 24000 BTU / 2 TR' })}
+        ${campo('fSerie', 'Serie', e.serie, { o: 1 })}${campo('fRefrig', 'Refrigerante', e.refrigerante, { ph: 'Ej: R-410A, R-22' })}
+        ${campo('fUbic', 'Ubicación', e.ubicacion)}
+        <div><label for="fCrit">Criticidad del equipo</label><select id="fCrit"><option value="">Seleccione…</option>
+          ${ST.cfg.criticidades.map(c => `<option${c === e.criticidad ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
+        ${!nuevo ? `<div><label for="fEstado">Estado</label><select id="fEstado"><option${e.estado !== 'Baja' ? ' selected' : ''}>Activo</option><option${e.estado === 'Baja' ? ' selected' : ''}>Baja</option></select></div>` : ''}
+      </div></div>`;
+  pie('<button class="btn p" id="bGuardar">Guardar</button>');
+  // Solo se activan los contratos permitidos para la zona elegida (tabla "Listas" de la hoja)
+  const pintarContratos = () => {
+    const z = listas.find(l => l.zona === $('#fZona').value), sel = $('#fContrato');
+    if (!nuevo) { sel.innerHTML = `<option>${esc(e.contrato)}</option>`; return; }
+    const actual = sel.value || e.contrato || '';
+    sel.innerHTML = '<option value="">Seleccione…</option>' + todos.map(c =>
+      `<option${z && z.contratos.includes(c) ? '' : ' disabled'}>${esc(c)}</option>`).join('');
+    sel.value = z && z.contratos.includes(actual) ? actual : (z && z.contratos.length === 1 ? z.contratos[0] : '');
+  };
+  // La planta se despliega según la zona (pestaña "Plantas" de la hoja); Nare y Río Claro no la piden
+  const pintarPlantas = () => {
+    const zona = $('#fZona').value, g = grupos.find(x => x.zona === zona), sel = $('#fPlanta');
+    if (!g || !g.plantas.length) {
+      sel.innerHTML = `<option value="">${!zona ? 'Primero elige la zona' : !grupos.length ? 'Sin lista de plantas (revisa la pestaña Plantas)' : 'No aplica para esta zona'}</option>`;
+      sel.disabled = true;
+      return;
+    }
+    const actual = sel.value || e.planta || '';
+    sel.disabled = false;
+    sel.innerHTML = '<option value="">Seleccione…</option>' + g.plantas.map(p => `<option${p === actual ? ' selected' : ''}>${esc(p)}</option>`).join('');
+  };
+  // Vista previa del ID (el servidor lo vuelve a armar y valida)
+  const abrev = (tipo, nombre) => { const a = (ST.cfg.abreviaturas || []).find(x => x.tipo === tipo && norm(x.nombre) === norm(nombre)); return a ? a.abrev : ''; };
+  const pintarId = () => {
+    if (!nuevo) { $('#idVista').textContent = 'ID del equipo: ' + e.id; return; }
+    let cod = $('#fCodigo').value.trim().toUpperCase().replace(/\s+/g, '');
+    if (/^\d+$/.test(cod) && cod.length < 3) cod = cod.padStart(3, '0');
+    $('#idVista').textContent = 'ID que se generará: ' + [ST.cfg.prefijoId, abrev('Zona', $('#fZona').value) || '—', abrev('Contrato', $('#fContrato').value) || '—', cod || '—'].join('-');
+  };
+  $('#fZona').onchange = () => { pintarContratos(); pintarPlantas(); pintarId(); };
+  $('#fContrato').onchange = pintarId;
+  $('#fCodigo').oninput = pintarId;
+  pintarContratos();
+  pintarPlantas();
+  pintarId();
+  $('#bVolver').onclick = () => (nuevo ? vistaLista() : vistaEquipo(e.id));
+  $('#bGuardar').onclick = async () => {
+    const b = $('#bGuardar');
+    const d = { id: e.id || '', zona: $('#fZona').value, planta: $('#fPlanta').value, contrato: $('#fContrato').value, codigo: $('#fCodigo').value,
+      marca: $('#fMarca').value, modelo: $('#fModelo').value, capacidad: $('#fCapacidad').value, serie: $('#fSerie').value,
+      refrigerante: $('#fRefrig').value, ubicacion: $('#fUbic').value, criticidad: $('#fCrit').value,
+      estado: $('#fEstado') ? $('#fEstado').value : '' };
+    b.disabled = true; b.textContent = 'Guardando…';
+    try {
+      const r = await srv('guardarEquipo', ST.usuario.nombre, d);
+      ST.equipos = r.equipos;
+      vistaEquipo(r.id, nuevo ? 'Equipo creado. Ya puedes registrar su evaluación.' : 'Ficha actualizada.');
+    } catch (er) {
+      $('#aviso').innerHTML = aviso(er.message);
+      b.disabled = false; b.textContent = 'Guardar';
+      window.scrollTo(0, 0);
+    }
+  };
+}
+
+/* ============ FORMULARIO DE EVENTO ============ */
+function escala(nombre) {
+  return `<div class="esc" role="radiogroup">${[5, 4, 3, 2, 1].map(n =>
+    `<span style="flex:1;display:flex;position:relative"><input type="radio" name="${nombre}" id="${nombre}_${n}" value="${n}"><label for="${nombre}_${n}" style="flex:1">${n}</label></span>`).join('')}</div>`;
+}
+
+function bloqueComp(prefijo, lista) {
+  return lista.map((c, i) => `<div class="comp"><div class="n">${esc(c[0])}</div><div class="c">${esc(c[1])}</div>${escala(prefijo + i)}</div>`).join('');
+}
+
+function slotFoto(k, titulo, multi) {
+  return `<div class="slot" data-k="${k}"><b>${esc(titulo)}</b>${multi ? '' : ' <span class="o">(obligatoria)</span>'}
+    <div class="thumbs" id="th_${k}"></div>
+    <div style="margin-top:8px"><button type="button" class="btn s" data-add="${k}">📷 ${multi ? 'Agregar foto' : 'Tomar o elegir foto'}</button>
+    <input type="file" accept="image/*" hidden data-file="${k}"></div></div>`;
+}
+
+function vistaEvento(tipo) {
+  const e = ST.eq, t = hoy(), esEval = tipo === 'Evaluación';
+  ST.ev = { tipo, fotos: { condensadora: [], manejadora: [], serpentines: [], actividad: [] } };
+  $('#app').innerHTML = `
+    <button class="btn s" id="bVolver">← Cancelar</button>
+    <div class="card" style="margin-top:12px"><h2 style="margin-top:0">${esc(tipo)} · ${esc(e.id)}</h2>
+      <div class="sub m">${esc(e.zona)}${e.planta ? ' · ' + esc(e.planta) : ''} · ${esc([e.marca, e.modelo, e.capacidad].filter(Boolean).join(' · '))} · ${esc(e.ubicacion)} · Contrato: ${esc(e.contrato) || '—'}</div>
+      <div id="aviso"></div>
+      <div class="grid">
+        <div><label for="vFecha">Fecha</label><input type="date" id="vFecha" value="${t.f}"></div>
+        <div><label for="vHora">Hora</label><input type="time" id="vHora" value="${t.h}"></div>
+        <div><label for="vTec">Técnico</label><input id="vTec" value="${esc(ST.usuario.nombre)}"></div>
+      </div></div>
+    ${esEval ? `
+    <div class="card"><h2 style="margin-top:0">Evaporadora</h2><div class="m">Califique de 5 a 1 (5 = mejor estado, 1 = peor).</div>
+      ${bloqueComp('e', ST.cfg.compEvap)}
+      <div class="grid"><div><label for="vEM">Corriente medida (A) <span class="o">(opcional)</span></label><input id="vEM" inputmode="decimal"></div>
+        <div><label for="vEP">Corriente de placa (A) <span class="o">(opcional)</span></label><input id="vEP" inputmode="decimal"></div></div>
+      <label for="vOE">Observaciones evaporadora <span class="o">(opcional)</span></label><textarea id="vOE"></textarea></div>
+    <div class="card"><h2 style="margin-top:0">Condensadora</h2>
+      ${bloqueComp('c', ST.cfg.compCond)}
+      <div class="grid"><div><label for="vCM">Amperaje medido del compresor (A) <span class="o">(opcional)</span></label><input id="vCM" inputmode="decimal"></div>
+        <div><label for="vCP">Amperaje de placa del compresor (A) <span class="o">(opcional)</span></label><input id="vCP" inputmode="decimal"></div></div>
+      <label for="vOC">Observaciones condensadora <span class="o">(opcional)</span></label><textarea id="vOC"></textarea></div>
+    <div class="card"><h2 style="margin-top:0">Registro fotográfico</h2>
+      <div class="m">Mínimo 3 fotos del equipo. Las imágenes se reducen automáticamente antes de subirse.</div>
+      ${slotFoto('condensadora', 'Condensadora')}${slotFoto('manejadora', 'Manejadora (evaporadora)')}${slotFoto('serpentines', 'Serpentines')}</div>
+    <div class="card"><label for="vObs" style="margin-top:0">Observaciones generales de la actividad <span class="o">(opcional)</span></label><textarea id="vObs"></textarea></div>`
+    : `
+    <div class="card"><label for="vDesc" style="margin-top:0">${tipo === 'Cambio de accesorios' ? 'Accesorios cambiados y motivo' : 'Descripción de la mejora o modificación'}</label>
+      <textarea id="vDesc" style="min-height:130px" placeholder="${tipo === 'Cambio de accesorios' ? 'Ej: Se cambió el condensador del motor ventilador por falla…' : 'Qué se hizo, por qué y con qué resultado…'}"></textarea>
+      <label for="vObs">Observaciones <span class="o">(opcional)</span></label><textarea id="vObs"></textarea></div>`}
+    <div class="card"><h2 style="margin-top:0">${esEval ? 'Fotos adicionales' : 'Fotos'} <span class="o" style="font:400 13px Inter">(opcional, máx. ${ST.cfg.maxFotosActividad})</span></h2>
+      ${slotFoto('actividad', 'Fotos de la actividad', true)}</div>
+`;
+  pie('<button class="btn p" id="bEnviar">Registrar</button>');
+  $('#bVolver').onclick = () => vistaEquipo(e.id);
+  $('#bEnviar').onclick = enviarEvento;
+
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => document.querySelector(`[data-file="${b.dataset.add}"]`).click());
+  document.querySelectorAll('[data-file]').forEach(inp => inp.onchange = async () => {
+    const k = inp.dataset.file, f = inp.files[0];
+    inp.value = '';
+    if (!f) return;
+    try {
+      const im = await reducir(f);
+      if (k === 'actividad') {
+        if (ST.ev.fotos.actividad.length >= ST.cfg.maxFotosActividad) return alert('Máximo ' + ST.cfg.maxFotosActividad + ' fotos.');
+        ST.ev.fotos.actividad.push(im);
+      } else ST.ev.fotos[k] = [im];
+      pintarFotos(k);
+    } catch (er) { alert('No se pudo leer la imagen. Prueba con otra foto (formato JPG o PNG).'); }
+  });
+}
+
+async function reducir(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const url = c.toDataURL('image/jpeg', 0.8);
+  return { url, b64: url.split(',')[1], mime: 'image/jpeg', id: null };
+}
+
+function pintarFotos(k) {
+  $('#th_' + k).innerHTML = ST.ev.fotos[k].map((f, i) =>
+    `<div><img src="${f.url}" alt="Foto"><button type="button" aria-label="Quitar foto" data-del="${k}:${i}">×</button></div>`).join('');
+  document.querySelectorAll(`#th_${k} [data-del]`).forEach(b => b.onclick = () => {
+    ST.ev.fotos[k].splice(+b.dataset.del.split(':')[1], 1); pintarFotos(k);
+  });
+}
+
+async function enviarEvento() {
+  const e = ST.eq, ev = ST.ev, esEval = ev.tipo === 'Evaluación';
+  const av = m => { $('#aviso').innerHTML = aviso(m); window.scrollTo(0, 0); };
+  const d = { equipoId: e.id, tipo: ev.tipo, fecha: $('#vFecha').value, hora: $('#vHora').value, tecnico: $('#vTec').value,
+    obsGenerales: $('#vObs').value, fotos: {} };
+  if (esEval) {
+    const leer = (p, lista) => { const o = {}; lista.forEach((c, i) => { const r = document.querySelector(`input[name="${p}${i}"]:checked`); if (r) o[c[0]] = +r.value; }); return o; };
+    d.evap = leer('e', ST.cfg.compEvap); d.cond = leer('c', ST.cfg.compCond);
+    d.evapMedida = $('#vEM').value; d.evapPlaca = $('#vEP').value; d.condMedida = $('#vCM').value; d.condPlaca = $('#vCP').value;
+    d.obsEvap = $('#vOE').value; d.obsCond = $('#vOC').value;
+    const falta = Object.keys(d.evap).length + Object.keys(d.cond).length;
+    const total = ST.cfg.compEvap.length + ST.cfg.compCond.length;
+    if (falta < total) return av(`Falta calificar ${total - falta} componente(s).`);
+    for (const k of ST.cfg.fotosEvaluacion) if (!ev.fotos[k].length) return av('Falta la foto de: ' + k + '.');
+  } else {
+    d.descripcion = $('#vDesc').value;
+    if (!d.descripcion.trim()) return av('Describe el trabajo realizado.');
+  }
+
+  const b = $('#bEnviar');
+  b.disabled = true;
+  try {
+    const claves = Object.keys(ev.fotos);
+    const pend = claves.reduce((a, k) => a + ev.fotos[k].filter(f => !f.id).length, 0);
+    let hechas = 0;
+    for (const k of claves) {
+      for (const f of ev.fotos[k]) {
+        if (!f.id) {
+          b.textContent = `Subiendo fotos ${++hechas}/${pend}…`;
+          f.id = (await srv('subirFoto', e.id, k, f.mime, f.b64)).id;   // si falla, las ya subidas no se repiten al reintentar
+        }
+      }
+      d.fotos[k] = ev.fotos[k].map(f => f.id);
+    }
+    b.textContent = 'Guardando…';
+    const r = await srv('registrarEvento', d);
+    ST.equipos = r.equipos;
+    const p = r.pct == null ? '' : ' Calificación: ' + pct(r.pct).txt + '.';
+    vistaEquipo(e.id, 'Registro guardado.' + p);
+  } catch (er) {
+    av(er.message);
+    b.disabled = false; b.textContent = 'Registrar';
+  }
+}
+
+(function () {
+  const k = sessionStorage.getItem('k'), n = sessionStorage.getItem('n');
+  if (k && n) iniciar(k, n); else vistaAcceso();
+})();
+</script>
+</body>
+</html>

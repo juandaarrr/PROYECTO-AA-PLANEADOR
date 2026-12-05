@@ -1,0 +1,26 @@
+Este contexto establece como se formara el código ID de cada equipo, este se formara automáticamente según la zona, tipo de contrato y código interno del equipo, la forma es la siguiente:
+
+Ejemplo:
+ARG-RC-SER-001
+
+ARG=ARGOS, ESTE NUNCA CAMBIA Y SIEMPRE SE MANTENDRA EL MISMO EN EL MISMO LUGAR
+RC=Singifica que escogío Planta Rio Claro
+SER= Signigica que escogió tipo de contrato servicios
+
+De esta forma te adjunto la abreviación que corresponde a cada planta:
+Suroccidente - cementos = SC
+Suroccidente - concretos = SCEM
+Concretos centro = CC
+Concretos Noroccidente = CN
+Planta Rio claro = RC
+Planta Nare = PN
+
+De esta forma te adjunto la abreviación que corresponde a cada tipo de servicio:
+
+Servicios = SER
+Producción = PR
+
+El código interno será el que diligencie el trabajador.
+
+La ID debe quedar asi como ejemplo:
+ARG-RC-SER-001

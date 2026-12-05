@@ -1,0 +1,18 @@
+ZONA:
+Suroccidente - cementos
+Suroccidente - concretos
+Concretos Centro
+Concretos Noroccidente
+Planta Nare
+Planta Río Claro
+
+Contrato:
+Servicios
+Producción 
+
+NOTAS IMPORTANTES:
+1. Para planta Nare solo se activa la opción de contrato producción.
+2. Para Rio Claro solo se activa la opción de servicios.
+3. Para suroccidente concretos solo se activa la opción servicios.
+4. Para concretos centro solo se activa la opción servicios
+5. Para concretos noroccidente solo se activa la opción servicios

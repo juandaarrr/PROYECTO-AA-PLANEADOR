@@ -75,12 +75,17 @@ main.wrap{padding-top:20px;padding-bottom:28px}
 .kpi small{display:block;color:var(--tx2);font-family:var(--sub);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 .kpi b{font-family:var(--titulo);font-size:30px;font-weight:600;color:var(--navy);line-height:1.2}
 .plantas{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:24px}
-.pl{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;display:block;width:100%}
+.pl{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;width:100%}
 .pl:hover{border-color:var(--blue)}
 .pl.sel{border:2px solid var(--blue);padding:13px 15px;background:var(--hover)}
 .pl .n{font-family:var(--sub);font-weight:700;color:var(--navy);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .pl .n span+span{font-weight:600;color:var(--tx2);font-size:12px}
 .pl .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pl.pq{padding:11px 14px}.pl.pq.sel{padding:10px 13px}
+.plantas.nivel2{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin-bottom:22px}
+.seltxt{font-family:var(--sub);font-weight:600;font-size:13px;color:var(--tx2);margin-left:8px;text-transform:none;letter-spacing:0}
+.limpiar{font:600 12px var(--sub);color:var(--blue);background:none;border:1px solid var(--blue);border-radius:8px;padding:4px 10px;cursor:pointer;margin-left:8px}
+.limpiar:hover{background:var(--hover)}
 .chip{font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;background:var(--nabg);color:var(--na);white-space:nowrap}
 .chip.ok{background:var(--okbg);color:var(--ok)}.chip.mid{background:var(--midbg);color:var(--mid)}.chip.bad{background:var(--badbg);color:var(--bad)}
 .bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
@@ -129,6 +134,7 @@ tbody tr:last-child td{border-bottom:0}
 .v.ok{background:var(--okbg);color:var(--ok)}.v.mid{background:var(--midbg);color:var(--mid)}.v.bad{background:var(--badbg);color:var(--bad)}.v.na{background:var(--nabg);color:var(--na)}
 .sec{margin-top:12px}
 .obs{white-space:pre-wrap;font-size:14px;margin:0 0 6px}
+.hist{border-left:3px solid var(--azul,#0183D4);padding:2px 0 2px 12px;margin:12px 0}
 .fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .fo{background:var(--soft);border-radius:10px;padding:8px;font-size:13px;font-family:var(--sub);font-weight:600;color:var(--navy)}
 .fo .im{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:var(--tx2);font-family:var(--texto);font-weight:400;overflow:hidden;border-radius:8px;background:var(--card);margin-top:6px}
@@ -176,13 +182,16 @@ tbody tr:last-child td{border-bottom:0}
   <main class="wrap">
     <div class="kpis" id="kpis"></div>
 
-    <h2>Resumen por planta</h2>
-    <div class="plantas" id="plantas"></div>
+    <h2>Filtrar por zona</h2>
+    <div class="plantas" id="zonas"></div>
+    <div id="bloquePlantas" hidden>
+      <h2 id="tituloPlantas"></h2>
+      <div class="plantas nivel2" id="plantas"></div>
+    </div>
 
-    <h2>Equipos</h2>
+    <h2>Equipos<span class="seltxt" id="seleccion"></span></h2>
     <div class="filtros">
       <input id="q" type="search" placeholder="Buscar por código, marca, serie, ubicación…">
-      <select id="fPlanta"><option value="">Todas las plantas</option></select>
       <select id="fCrit">
         <option value="">Toda criticidad</option>
         <option>Alto</option><option>Medio</option><option>Bajo</option>
@@ -191,7 +200,8 @@ tbody tr:last-child td{border-bottom:0}
     <div class="tw">
       <table>
         <thead><tr>
-          <th data-c="planta">Planta</th>
+          <th data-c="zona">Zona</th>
+          <th data-c="sede">Planta</th>
           <th data-c="codigo">Código</th>
           <th data-c="equipo" class="hide-m">Equipo</th>
           <th data-c="ubicacion" class="hide-m">Ubicación</th>
@@ -224,7 +234,11 @@ const RANGO = { alto: 3, medio: 2, bajo: 1 };
 
 let CLAVE = '';
 let EQUIPOS = [];
-let filtro = { q: '', planta: '', crit: '' };
+let filtro = { q: '', zona: '', sede: '', crit: '' };
+const SIN_SEDE = '__sin__';
+// En cada registro, 'planta' es la ZONA y 'sede' es la planta específica de esa zona.
+const zonaDe = e => e.ult.planta || 'Sin zona';
+const sedeDe = e => e.ult.sede || '';
 let orden = { c: 'pct', d: 1 };
 let abierto = null;
 let temporizador = null;
@@ -301,25 +315,30 @@ async function recargar(manual) {
 
 /* ===================== DATOS ===================== */
 function cargar(d) {
+  // Cada equipo se identifica por su ID (hoja Equipos). Mejoras y cambios de accesorios van en "otros".
   const grupos = new Map();
   d.registros.forEach(r => {
-    const k = (norm(r.codigo) || norm(r.serie)) ? norm(r.codigo) + '|' + norm(r.serie) : 'fila' + r.fila;
+    const k = r.equipoId || 'fila' + r.fila;
     if (!grupos.has(k)) grupos.set(k, []);
     grupos.get(k).push(r);
   });
+  const otros = new Map();
+  (d.otros || []).forEach(o => {
+    if (!otros.has(o.equipoId)) otros.set(o.equipoId, []);
+    otros.get(o.equipoId).push(o);
+  });
   EQUIPOS = [...grupos].map(([key, evals]) => {
     evals.sort((a, b) => b.ts - a.ts);
-    return { key, ult: evals[0], evals };
+    const hist = (otros.get(key) || []).sort((a, b) => b.ts - a.ts);
+    return { key, ult: evals[0], evals, otros: hist };
   });
 
   const f = new Date(d.actualizado);
   $('#actualizado').textContent = 'Actualizado: ' + f.toLocaleString('es-CO') + ' · se refresca solo cada 5 minutos';
 
-  const plantas = [...new Set(EQUIPOS.map(e => e.ult.planta || 'Sin planta'))].sort();
-  const sel = $('#fPlanta'), actual = sel.value;
-  sel.innerHTML = '<option value="">Todas las plantas</option>' + plantas.map(p => `<option>${esc(p)}</option>`).join('');
-  sel.value = plantas.includes(actual) ? actual : '';
-  filtro.planta = sel.value;
+  // Si tras actualizar ya no existe la zona o la planta elegida, se quita ese filtro
+  if (filtro.zona && !EQUIPOS.some(e => zonaDe(e) === filtro.zona)) { filtro.zona = ''; filtro.sede = ''; }
+  if (filtro.sede && !EQUIPOS.some(e => zonaDe(e) === filtro.zona && coincideSede(e))) filtro.sede = '';
 
   pintarResumen();
   pintarTabla();
@@ -338,49 +357,74 @@ function pintarResumen() {
   const alto = EQUIPOS.filter(e => norm(e.ult.criticidad) === 'alto').length;
   $('#kpis').innerHTML =
     kpi('Equipos', EQUIPOS.length) +
-    kpi('Evaluaciones', EQUIPOS.reduce((a, e) => a + e.evals.length, 0)) +
+    kpi('Evaluaciones', EQUIPOS.reduce((a, e) => a + e.evals.filter(x => !x.sinEval).length, 0)) +
     kpi('Calificación promedio', pctTxt(pctGen)) +
     kpi('Equipos en rojo', criticos) +
     kpi('Criticidad alta', alto);
 
-  const por = new Map();
-  EQUIPOS.forEach(e => {
-    const p = e.ult.planta || 'Sin planta';
-    if (!por.has(p)) por.set(p, []);
-    por.get(p).push(e);
-  });
-  const html = [...por].sort((a, b) => a[0].localeCompare(b[0])).map(([p, eq]) => {
-    const pr = prom(eq.map(e => e.ult.pct));
-    const c = clase(pr);
-    const n = k => eq.filter(e => norm(e.ult.criticidad) === k).length;
-    const rojos = eq.filter(e => e.ult.pct != null && e.ult.pct * 100 < UMBRAL_MEDIO).length;
-    return `<button class="pl${filtro.planta === p ? ' sel' : ''}" data-p="${esc(p)}">
-      <div class="n"><span>${esc(p)}</span><span>${eq.length} ${eq.length === 1 ? 'equipo' : 'equipos'}</span></div>
-      <div class="pctc ${c}"><div class="bar ${c}"><i style="width:${pr == null ? 0 : Math.round(pr * 100)}%"></i></div><b>${pctTxt(pr)}</b></div>
-      <div class="row">
-        <span class="chip bad">Alta ${n('alto')}</span><span class="chip mid">Media ${n('medio')}</span><span class="chip ok">Baja ${n('bajo')}</span>
-        ${rojos ? `<span class="chip bad">${rojos} en rojo</span>` : ''}
-      </div></button>`;
-  }).join('');
-  $('#plantas').innerHTML = html || '<div class="vacio">Aún no hay evaluaciones registradas.</div>';
+  // Nivel 1: una tarjeta grande por zona
+  const porZona = agrupar(EQUIPOS, zonaDe);
+  $('#zonas').innerHTML = [...porZona].sort((x, y) => x[0].localeCompare(y[0], 'es'))
+    .map(([z, eq]) => tarjeta(z, eq, `data-z="${esc(z)}"`, filtro.zona === z, false)).join('')
+    || '<div class="vacio">Aún no hay equipos registrados.</div>';
+
+  // Nivel 2: plantas de la zona elegida (solo si esa zona tiene plantas; Nare y Río Claro no)
+  const enZona = filtro.zona ? EQUIPOS.filter(e => zonaDe(e) === filtro.zona) : [];
+  const porSede = agrupar(enZona, e => sedeDe(e) || SIN_SEDE);
+  const hayPlantas = [...porSede.keys()].some(k => k !== SIN_SEDE);
+  $('#bloquePlantas').hidden = !hayPlantas;
+  if (hayPlantas) {
+    $('#tituloPlantas').textContent = 'Plantas de ' + filtro.zona;
+    $('#plantas').innerHTML = [...porSede].sort((x, y) => (x[0] === SIN_SEDE) - (y[0] === SIN_SEDE) || x[0].localeCompare(y[0], 'es'))
+      .map(([k, eq]) => tarjeta(k === SIN_SEDE ? 'Sin planta asignada' : k, eq, `data-s="${esc(k)}"`, filtro.sede === k, true)).join('');
+  }
 }
+
+function agrupar(lista, clave) {
+  const m = new Map();
+  lista.forEach(e => { const k = clave(e); if (!m.has(k)) m.set(k, []); m.get(k).push(e); });
+  return m;
+}
+
+function tarjeta(nombre, eq, datos, sel, pequena) {
+  const pr = prom(eq.map(e => e.ult.pct));
+  const c = clase(pr);
+  const n = k => eq.filter(e => norm(e.ult.criticidad) === k).length;
+  const rojos = eq.filter(e => e.ult.pct != null && e.ult.pct * 100 < UMBRAL_MEDIO).length;
+  return `<button class="pl${pequena ? ' pq' : ''}${sel ? ' sel' : ''}" ${datos} aria-pressed="${sel ? 'true' : 'false'}">
+    <div class="n"><span>${esc(nombre)}</span><span>${eq.length} ${eq.length === 1 ? 'equipo' : 'equipos'}</span></div>
+    <div class="pctc ${c}"><div class="bar ${c}"><i style="width:${pr == null ? 0 : Math.round(pr * 100)}%"></i></div><b>${pctTxt(pr)}</b></div>
+    <div class="row">
+      <span class="chip bad">Alta ${n('alto')}</span><span class="chip mid">Media ${n('medio')}</span><span class="chip ok">Baja ${n('bajo')}</span>
+      ${rojos ? `<span class="chip bad">${rojos} en rojo</span>` : ''}
+    </div></button>`;
+}
+
+const coincideSede = e => filtro.sede === SIN_SEDE ? sedeDe(e) === '' : sedeDe(e) === filtro.sede;
 const kpi = (t, v) => `<div class="kpi"><small>${esc(t)}</small><b>${esc(v)}</b></div>`;
 
+const refrescarFiltros = () => { pintarResumen(); pintarTabla(); };
+// Pulsar una zona o planta filtra de inmediato; pulsarla otra vez quita ese filtro
+$('#zonas').addEventListener('click', e => {
+  const b = e.target.closest('.pl');
+  if (!b) return;
+  filtro.zona = filtro.zona === b.dataset.z ? '' : b.dataset.z;
+  filtro.sede = '';
+  refrescarFiltros();
+});
 $('#plantas').addEventListener('click', e => {
   const b = e.target.closest('.pl');
   if (!b) return;
-  const p = b.dataset.p;
-  filtro.planta = filtro.planta === p ? '' : p;
-  $('#fPlanta').value = filtro.planta;
-  pintarResumen();
-  pintarTabla();
+  filtro.sede = filtro.sede === b.dataset.s ? '' : b.dataset.s;
+  refrescarFiltros();
 });
 
 /* ===================== TABLA ===================== */
 function valorOrden(e, c) {
   const u = e.ult;
   switch (c) {
-    case 'planta': return norm(u.planta);
+    case 'zona': return norm(u.planta);
+    case 'sede': return norm(u.sede || '');
     case 'codigo': return norm(u.codigo);
     case 'equipo': return norm(u.marca + ' ' + u.modelo);
     case 'ubicacion': return norm(u.ubicacion);
@@ -394,9 +438,10 @@ function pintarTabla() {
   const q = norm(filtro.q);
   let lista = EQUIPOS.filter(e => {
     const u = e.ult;
-    if (filtro.planta && (u.planta || 'Sin planta') !== filtro.planta) return false;
+    if (filtro.zona && zonaDe(e) !== filtro.zona) return false;
+    if (filtro.sede && !coincideSede(e)) return false;
     if (filtro.crit && norm(u.criticidad) !== norm(filtro.crit)) return false;
-    if (q && !norm([u.codigo, u.marca, u.modelo, u.serie, u.ubicacion, u.planta].join(' ')).includes(q)) return false;
+    if (q && !norm([u.codigo, u.marca, u.modelo, u.serie, u.ubicacion, u.planta, u.sede].join(' ')).includes(q)) return false;
     return true;
   });
   lista.sort((a, b) => {
@@ -411,6 +456,7 @@ function pintarTabla() {
     const u = e.ult, c = clase(u.pct);
     return `<tr data-k="${esc(e.key)}">
       <td>${esc(u.planta || '—')}</td>
+      <td>${esc(u.sede || '—')}</td>
       <td class="cod">${esc(u.codigo || '—')}</td>
       <td class="hide-m">${esc([u.marca, u.modelo].filter(Boolean).join(' ') || '—')}</td>
       <td class="hide-m">${esc(u.ubicacion || '—')}</td>
@@ -418,11 +464,17 @@ function pintarTabla() {
       <td class="hide-m">${esc(u.fecha || '—')}</td>
       <td><div class="pctc ${c}"><div class="bar ${c}"><i style="width:${u.pct == null ? 0 : Math.round(u.pct * 100)}%"></i></div><b>${pctTxt(u.pct)}</b></div></td>
     </tr>`;
-  }).join('') : '<tr><td colspan="7" class="vacio">No hay equipos con esos filtros.</td></tr>';
+  }).join('') : '<tr><td colspan="8" class="vacio">No hay equipos con esos filtros.</td></tr>';
+  // Resumen de lo que se está viendo y botón para quitar los filtros de zona/planta
+  const partes = [filtro.zona, filtro.sede && (filtro.sede === SIN_SEDE ? 'Sin planta asignada' : filtro.sede)].filter(Boolean);
+  $('#seleccion').innerHTML = partes.length
+    ? `${esc(partes.join(' › '))} · ${lista.length} ${lista.length === 1 ? 'equipo' : 'equipos'}<button class="limpiar" id="bLimpiar">Ver todas las zonas</button>`
+    : `${lista.length} ${lista.length === 1 ? 'equipo' : 'equipos'}`;
+  const bl = $('#bLimpiar');
+  if (bl) bl.onclick = () => { filtro.zona = ''; filtro.sede = ''; refrescarFiltros(); };
 }
 
 $('#q').addEventListener('input', e => { filtro.q = e.target.value; pintarTabla(); });
-$('#fPlanta').addEventListener('change', e => { filtro.planta = e.target.value; pintarResumen(); pintarTabla(); });
 $('#fCrit').addEventListener('change', e => { filtro.crit = e.target.value; pintarTabla(); });
 document.querySelectorAll('th[data-c]').forEach(th => th.addEventListener('click', () => {
   const c = th.dataset.c;
@@ -468,11 +520,11 @@ function abrirEquipo(key, i) {
     <div class="mb">
     <div class="card">
       <div class="pctc ${c}" style="margin-bottom:6px"><div class="bar ${c}"><i style="width:${r.pct == null ? 0 : Math.round(r.pct * 100)}%"></i></div><b style="font-size:20px">${pctTxt(r.pct)}</b></div>
-      <div class="sub" style="margin:0 0 10px">${r.puntaje == null ? 'Sin calificación' : r.puntaje + ' de ' + r.puntajeMax + ' puntos'}${r.componentesBajos ? ' · ' + r.componentesBajos + ' componente(s) con 1 o 2' : ''}</div>
+      <div class="sub" style="margin:0 0 10px">${r.puntaje == null ? (r.sinEval ? 'Este equipo aún no tiene evaluación' : 'Sin calificación') : r.puntaje + ' de ' + r.puntajeMax + ' puntos'}${r.componentesBajos ? ' · ' + r.componentesBajos + ' componente(s) con 1 o 2' : ''}</div>
       <div class="grid2">
         ${kv('Fecha', r.fecha)}${kv('Hora', r.hora)}${kv('Técnico', r.tecnico)}${kv('Contrato', r.contrato)}
         ${kv('Criticidad', r.criticidad)}${kv('Ubicación', r.ubicacion)}${kv('Serie', r.serie)}${kv('Refrigerante', r.refrigerante)}
-        ${kv('Marca', r.marca)}${kv('Modelo', r.modelo)}${kv('Capacidad', r.capacidad)}${kv('Registrado', r.registrado)}
+        ${kv('Planta', r.sede)}${kv('Marca', r.marca)}${kv('Modelo', r.modelo)}${kv('Capacidad', r.capacidad)}${kv('Registrado', r.registrado)}
       </div>
     </div>
     <div class="sec comp">
@@ -489,7 +541,11 @@ function abrirEquipo(key, i) {
         `<div class="fo"><div>${esc(f.etiqueta.charAt(0).toUpperCase() + f.etiqueta.slice(1))}${f.ids.length > 1 ? ' ' + (b + 1) : ''}</div><div class="im" data-id="${esc(id)}">Cargando…</div></div>`).join('')).join('') : '<div class="sub">Esta evaluación no tiene fotos.</div>'}
       </div>
     </div>
-    <div class="card sec"><div class="grid2">${kv('Operador SERVIMANT', r.operador)}${kv('Cliente', r.cliente)}</div></div>
+    ${eq.otros.length ? `<div class="card sec"><h3>Mejoras, modificaciones y cambios de accesorios</h3>${eq.otros.map(o => `
+      <div class="hist"><b>${esc(o.tipo)}</b> · ${esc(o.fecha)} ${esc(o.hora)} · ${esc(o.tecnico || '—')}
+        ${o.descripcion ? `<p class="obs">${esc(o.descripcion)}</p>` : ''}${o.obs ? `<p class="obs">${esc(o.obs)}</p>` : ''}
+        <div class="fotos">${o.fotos.map(f => f.ids.map(id => `<div class="fo"><div class="im" data-id="${esc(id)}">Cargando…</div></div>`).join('')).join('')}</div></div>`).join('')}</div>` : ''}
+    <div class="card sec"><div class="grid2">${kv('Operador SERVIMANT', r.operador)}</div></div>
     </div>`;
 
   $('#modal').hidden = false;
