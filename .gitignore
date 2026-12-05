@@ -1,0 +1,11 @@
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Datos reales: nunca al repositorio
+*.local
+.env
+secretos.txt
+tools/screens/
